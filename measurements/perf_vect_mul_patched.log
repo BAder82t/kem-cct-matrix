@@ -1,0 +1,3 @@
+[bench] label=patched VEC_N_SIZE_64=277 N=10000 warmup=100
+[bench] patched ns/call  min=419000 median=436600 mean_5pct_trim=435694 mean_all=437346 max=1490500
+[bench] acc=0000000000000000

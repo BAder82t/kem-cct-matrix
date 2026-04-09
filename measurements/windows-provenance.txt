@@ -1,0 +1,69 @@
+KEM-CCT-Matrix — Windows artifact provenance
+
+Collected: 2026-04-09 14:34 UTC
+Host:      Windows 11 Pro 26200, x86-64 (MINGW64_NT-10.0-26200, kernel 3.6.5)
+Project:   C:\Users\bader\SideProj\PQC\kem-cct-matrix
+Source:    algos/hqc-pqclean/gf2x.c (PQClean master, copied 2026-04-09)
+
+Compilers:
+
+  clang19 (WinLibs, winget):
+    (built by Brecht Sanders, r2) clang version 19.1.1
+    Target: x86_64-w64-windows-gnu
+    Path: C:\Users\bader\AppData\Local\Microsoft\WinGet\Packages\
+          BrechtSanders.WinLibs.POSIX.UCRT.LLVM_Microsoft.Winget.Source_8wekyb3d8bbwe\
+          mingw64\bin\clang.exe
+
+  clang22 (LLVM official):
+    clang version 22.1.2
+    (https://github.com/llvm/llvm-project 1ab49a973e210e97d61e5db6557180dcb92c3e98)
+    Target: x86_64-pc-windows-msvc
+    Path: C:\Program Files\LLVM\bin\clang.exe
+
+  gcc14 (WinLibs, winget) — used for dudect baseline only:
+    gcc.exe (MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r2) 14.2.0
+    Path: same WinLibs winget directory as clang19
+
+Build commands (8 .s files):
+
+  $CLANG -O{2,3} -std=c99 -S -masm=intel \
+         [-mllvm -x86-cmov-converter=false] \
+         -I algos/hqc-pqclean \
+         algos/hqc-pqclean/gf2x.c \
+         -o measurements/gf2x_win-<compiler>_<opt>[_nocmovconv].s
+
+  Both clang19 (target x86_64-w64-windows-gnu, mingw ABI) and clang22 (target
+  x86_64-pc-windows-msvc, MSVC ABI) accept the -mllvm -x86-cmov-converter=false
+  flag without target overrides. The flag works on both ABIs.
+
+Dudect harnesses (5 binaries):
+
+  binaries/harness/hqc_pqclean_winlibs-clang19_O2.exe
+  binaries/harness/hqc_pqclean_winlibs-clang19_O3.exe
+  binaries/harness/hqc_pqclean_winlibs-clang19_O3_nocmovconv.exe
+  binaries/harness/hqc_pqclean_winlibs-gcc14_O2.exe
+  binaries/harness/hqc_pqclean_winlibs-gcc14_O3.exe
+
+  All built earlier in the project (Day 2 + Day 5 sessions) against the same
+  PQClean source. dudect.h is the upstream oreparaz/dudect with the
+  Day 2 BCryptGenRandom port (external/dudect/dudect.h).
+
+Dudect runs (this collection session, all with KEMCCT_FIXED_SECRET=0x5A):
+
+  measurements/dudect_win-clang19_O2_seed5A.log              max-t = +1394.71  (LEAKY)
+  measurements/dudect_win-clang19_O3_seed5A.log              max-t = +1762.78  (LEAKY)
+  measurements/dudect_win-clang19_O3_nocmovconv_seed5A.log   max-t =    +2.85  (CLEAN)
+  measurements/dudect_win-gcc14_O2_seed5A.log                max-t =    +1.66  (CLEAN)
+  measurements/dudect_win-gcc14_O3_seed5A.log                max-t =    +2.30  (CLEAN)
+
+Pre-existing dudect/repro logs from earlier sessions (also part of artifact set):
+
+  measurements/repro_clang19_O3_seed0x{00,5A,A5,FF}.log              4-seed unpatched
+  measurements/repro_clang19_O3_nocmovconv_seed0x{00,5A,A5,FF}.log   4-seed patched
+  measurements/repro_gcc14_O3_seed0x{00,5A,A5,FF}.log                4-seed gcc baseline
+  measurements/dudect_clang19_O3_nocmovconv.log                      Day 5 self-test
+
+Verification: each unpatched .s file contains the expected 15 cmove (Step 1) +
+~25-29 jne secret-nibble chain (Step 2). Each patched .s file contains 30 cmove
+(Step 1+2 both branchless) + ~25-26 jne (recursion-control floor only). The
+secret-nibble cmp/jne chain is empirically eliminated.

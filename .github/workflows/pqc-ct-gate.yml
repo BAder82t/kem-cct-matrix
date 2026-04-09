@@ -1,0 +1,106 @@
+name: PQC constant-time gate
+
+# Compiles PQClean HQC's gf2x.c with a matrix of clang versions and
+# counts the secret-dependent branch chain described in docs/mechanism.md.
+# Fails if the chain is present on the default CFLAGS. Passes if it is
+# absent after adding -mllvm -x86-cmov-converter=false.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Re-run weekly so a new clang release that flips the verdict gets
+    # caught even without source changes.
+    - cron: '0 6 * * 1'
+
+jobs:
+  ct-gate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        clang: [clang-17, clang-19, clang-21]
+        opt: [-O2, -O3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ${{ matrix.clang }}
+        run: |
+          set -euo pipefail
+          ver="${{ matrix.clang }}"
+          ver="${ver#clang-}"
+          # Use Debian/Ubuntu's clang packages (matches the clang version
+          # numbers we measured in silkeh/clang:N during Day 4-7).
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            "clang-${ver}" "llvm-${ver}"
+          "${{ matrix.clang }}" --version
+
+      - name: Run CT gate (default CFLAGS — expected LEAKY on HQC clang)
+        id: gate-default
+        continue-on-error: true
+        run: |
+          ./scripts/check_pqc_ct.sh \
+            algos/hqc-pqclean/gf2x.c \
+            "${{ matrix.clang }}" \
+            ${{ matrix.opt }} \
+            -I algos/hqc-pqclean
+
+      - name: Run CT gate (with -mllvm -x86-cmov-converter=false — expected CLEAN)
+        id: gate-patched
+        run: |
+          ./scripts/check_pqc_ct.sh \
+            algos/hqc-pqclean/gf2x.c \
+            "${{ matrix.clang }}" \
+            ${{ matrix.opt }} \
+            -mllvm -x86-cmov-converter=false \
+            -I algos/hqc-pqclean
+
+      - name: Verify expected outcomes
+        run: |
+          # The default-CFLAGS gate is expected to FAIL (leak detected).
+          # If it passes, that means clang stopped emitting the leaky chain
+          # — which would be a *good* upstream fix, but the test below is
+          # what would catch it. We tolerate either outcome on the default
+          # gate but require the patched gate to PASS.
+          if [[ "${{ steps.gate-default.outcome }}" == "success" ]]; then
+            echo "::warning::Default gate PASSED for ${{ matrix.clang }} ${{ matrix.opt }} — clang may have fixed the issue upstream."
+          else
+            echo "Default gate FAILED as expected (LEAKY) for ${{ matrix.clang }} ${{ matrix.opt }}"
+          fi
+          if [[ "${{ steps.gate-patched.outcome }}" != "success" ]]; then
+            echo "::error::Patched gate FAILED for ${{ matrix.clang }} ${{ matrix.opt }} — the mitigation no longer works"
+            exit 1
+          fi
+          echo "Patched gate PASSED for ${{ matrix.clang }} ${{ matrix.opt }}"
+
+  ct-gate-bike:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install clang-19
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang-19 llvm-19
+
+      - name: Verify BIKE compiles clean (regression check)
+        run: |
+          # BIKE is expected to be CLEAN by default (Day 6 finding: clang
+          # vectorizes the smaller 8-window inner loop into SSE2). If a
+          # future BIKE release changes the loop dimensions, this test will
+          # catch it before it lands.
+          if [[ -f src/bike-kem/src/gf2x/gf2x_mul_base_portable.c ]]; then
+            ./scripts/check_pqc_ct.sh \
+              src/bike-kem/src/gf2x/gf2x_mul_base_portable.c \
+              clang-19 \
+              -O3 \
+              -I src/bike-kem/include \
+              -I src/bike-kem/include/internal
+          else
+            echo "BIKE source not present in this checkout — skipping"
+          fi

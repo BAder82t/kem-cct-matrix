@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: kem-cct-matrix
+message: >-
+  If you use these findings, please cite the companion paper.
+type: software
+authors:
+  - family-names: Alissaei
+    given-names: Bader
+repository-code: "https://github.com/baderissaei/kem-cct-matrix"
+abstract: >-
+  Empirical study of a compiler-induced timing leak in PQClean HQC-128's
+  Karatsuba base multiplication across clang 14 through 22 on Linux and
+  Windows x86-64, with a one-flag mitigation, a CI gate, and a per-nibble
+  oracle that confirms the leak mechanism.
+keywords:
+  - post-quantum cryptography
+  - HQC
+  - side channel
+  - constant time
+  - LLVM
+  - clang
+  - compiler
+license: Apache-2.0
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Alissaei
+      given-names: Bader
+  title: >-
+    Compiling Vulnerabilities: An Empirical Study of Compiler-Induced
+    Constant-Time Violations in HQC
+  year: 2026
+  journal: "IACR Transactions on Cryptographic Hardware and Embedded Systems"
+  notes: >-
+    Submission pending. Update this entry with volume and page numbers
+    after publication.

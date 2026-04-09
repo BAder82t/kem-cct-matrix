@@ -1,0 +1,62 @@
+# Build artifacts
+binaries/
+*.exe
+*.o
+*.obj
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.pdb
+*.ilk
+*.exp
+
+# Vendored upstream trees (clone them yourself)
+src/
+!src/.gitkeep
+
+# Belt and braces: block any disclosure or raw-log material if it
+# ever reappears in the working tree. The drafts themselves are
+# deleted, not tracked.
+docs/disclosure/
+docs/research-log/
+docs/phase-0-*.md
+
+# Pre-publication checklist - local-only, not shipped
+PUBLISH-CHECKLIST.md
+
+# Legacy / unknown-provenance source that must not ship
+algos/hqc/
+build/
+oracle/
+results/
+
+# Temporary
+*.tmp
+*.log.tmp
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+*~
+
+# Claude Code session state
+.claude/
+
+# PermNet-RM patent material must never appear in this tree
+permnet*
+PermNet*
+patents/
+briefs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
