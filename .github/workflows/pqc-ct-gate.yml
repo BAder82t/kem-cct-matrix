@@ -32,18 +32,25 @@ jobs:
           set -euo pipefail
           ver="${{ matrix.clang }}"
           ver="${ver#clang-}"
-          # Use Debian/Ubuntu's clang packages (matches the clang version
-          # numbers we measured in silkeh/clang:N during Day 4-7).
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            "clang-${ver}" "llvm-${ver}"
+          if ! sudo apt-get install -y --no-install-recommends "clang-${ver}"; then
+            # Fall back to the upstream LLVM apt repo for versions not
+            # in Ubuntu's default archive (currently 19, 20, 21).
+            wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+              | sudo gpg --dearmor -o /usr/share/keyrings/llvm-snapshot.gpg
+            . /etc/os-release
+            echo "deb [signed-by=/usr/share/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/${UBUNTU_CODENAME}/ llvm-toolchain-${UBUNTU_CODENAME}-${ver} main" \
+              | sudo tee /etc/apt/sources.list.d/llvm.list
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends "clang-${ver}"
+          fi
           "${{ matrix.clang }}" --version
 
       - name: Run CT gate (default CFLAGS — expected LEAKY on HQC clang)
         id: gate-default
         continue-on-error: true
         run: |
-          ./scripts/check_pqc_ct.sh \
+          bash scripts/check_pqc_ct.sh \
             algos/hqc-pqclean/gf2x.c \
             "${{ matrix.clang }}" \
             ${{ matrix.opt }} \
@@ -52,7 +59,7 @@ jobs:
       - name: Run CT gate (with -mllvm -x86-cmov-converter=false — expected CLEAN)
         id: gate-patched
         run: |
-          ./scripts/check_pqc_ct.sh \
+          bash scripts/check_pqc_ct.sh \
             algos/hqc-pqclean/gf2x.c \
             "${{ matrix.clang }}" \
             ${{ matrix.opt }} \
