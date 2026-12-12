@@ -190,6 +190,13 @@ The CI gate script does the same check and exits non-zero on a leak:
 None of those pin down which clang versions are affected in practice on
 PQClean HQC. That gap is what this repo fills.
 
+## Related VaultBytes projects
+
+- [PermNet-RM](https://github.com/BAder82t/PermNet-RM): a branch-free Reed-Muller encoder for HQC.
+- [fhe-attack-replay](https://github.com/BAder82t/fhe-attack-replay): replays published FHE attacks against your library and parameters, as a CI gate.
+
+All projects are listed in the [VaultBytes open-source index](https://github.com/BAder82t/vaultbytes-oss).
+
 ## Licence
 
 Source code in this repo (`harness/`, `scripts/`, `.github/`, the
